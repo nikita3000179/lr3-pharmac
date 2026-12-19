@@ -1,0 +1,16 @@
+{
+  "name": "lr1-pharmacy",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lr1-pharmacy",
+      "database_id": "0f3853ef-1f8b-4beb-893f-5a73a6d485ee"
+    }
+  ],
+  // Статичні файли з теки public: GET /login віддає public/login.html, код Worker для цього не потрібен.
+  "assets": { "directory": "./public" },
+  // apiKey вебзастосунку Firebase з firebaseConfig сторінки входу: не секрет; з ним Firebase перевіряє ID token.
+  "vars": { "FIREBASE_API_KEY": "AIzaSyBfkLKMLYC726Bh-KPWYdi01CFKW4biXpI" }
+}

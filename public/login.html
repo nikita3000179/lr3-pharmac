@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- Сторінка входу: вхід через Google у Firebase Authentication, показ uid, email і ID token,
+     виклик API цього Worker з токеном. Worker віддає файл за адресою /login (той самий домен, що й API).
+     Вхід працює лише з доменів зі списку Authentication → Settings → Authorized domains:
+     localhost там є за замовчуванням, адреса API з ЛР1 lr1-pharmacy.nikita3000179.workers.dev додається на кроці 0.2.
+     Поле токена й кнопка «Копіювати» лише для лабораторної: справжній застосунок токен не показує. -->
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вхід — API аптеки</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+    textarea, input { width: 100%; box-sizing: border-box; font-family: monospace; }
+    pre { background: #f3f3f3; padding: .5rem; white-space: pre-wrap; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>Вхід</h1>
+  <button id="signin">Увійти через Google</button>
+  <button id="signout" hidden>Вийти</button>
+  <p>uid: <b id="uid">—</b><br>email: <b id="email">—</b></p>
+  <p>Токен ідентичності (ID token) <button id="copy" disabled>Копіювати</button></p>
+  <textarea id="token" rows="6" readonly></textarea>
+  <p>Запит GET з токеном:</p>
+  <input id="path" value="/api/medicines?form=таблетки&expires_before=2099-12-31">
+  <button id="call" disabled>Викликати API</button>
+  <pre id="out"></pre>
+
+  <script type="module">
+    // Firebase SDK з CDN Google; версія закріплена, щоб сторінка не змінилася сама.
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut }
+      from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+
+    // Налаштування вебзастосунку з консолі Firebase: Project settings → Your apps → Config.
+    // Це ідентифікатори проєкту, не секрети: їх бачить кожен, хто відкриє сторінку.
+    const firebaseConfig = {
+      apiKey: "AIzaSyBfkLKMLYC726Bh-KPWYdi01CFKW4biXpI",
+      authDomain: "lr2-pharmac.firebaseapp.com",
+      projectId: "lr2-pharmac",
+    };
+
+    const auth = getAuth(initializeApp(firebaseConfig));
+    const $ = (id) => document.getElementById(id);
+
+    $("signin").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => ($("out").textContent = e.message));
+    $("signout").onclick = () => signOut(auth);
+    $("copy").onclick = () => navigator.clipboard.writeText($("token").value);
+
+    // Після входу й виходу: uid, email і свіжий ID token (SDK оновлює його, коли строк дії минає).
+    onAuthStateChanged(auth, async (user) => {
+      $("uid").textContent = user?.uid ?? "—";
+      $("email").textContent = user?.email ?? "—";
+      $("token").value = user ? await user.getIdToken() : "";
+      $("signin").hidden = !!user;
+      $("signout").hidden = !user;
+      $("copy").disabled = $("call").disabled = !user;
+    });
+
+    // Запит до API цього ж Worker з заголовком Authorization: Bearer <ID token>.
+    $("call").onclick = async () => {
+      const r = await fetch($("path").value, { headers: { authorization: `Bearer ${await auth.currentUser.getIdToken()}` } });
+      $("out").textContent = `${r.status} cache-control: ${r.headers.get("cache-control")}\n${await r.text()}`;
+    };
+  </script>
+</body>
+</html>
